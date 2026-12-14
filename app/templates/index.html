@@ -16,21 +16,48 @@
     {% else %}
     <link rel="preload" as="image" href="{{ hero_img.src }}" fetchpriority="high" />
     {% endif %}
+{% endblock %}
 
-    {# Serialized into JSON, so t_plain() (marker-free) — a click-to-edit marker inside
-       json.dumps output would survive as literal text. The keys are still recorded for
-       the editor's side panel. #}
-    <script type="application/ld+json">
-    {
+{% block structured_data %}
+    {# Built as a dict and serialized with `tojson`, so every value is escaped as JSON.
+       t_plain() because a click-to-edit marker inside JSON would survive as literal
+       text; it still lists the keys in the editor's panel.
+
+       The boat itself is described as a plain `Thing`: schema.org's `Vehicle` is a
+       subtype of `Product`, which Google validates as a product listing (offers, price,
+       ratings) that the Juana María is not. #}
+    {% set share_img = share_image_url(t_plain('home.hero.image')) %}
+    {% set structured = {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "{{ t_plain('global.brand') }}",
-      "url": "{{ request.url_root }}",
-      "inLanguage": "es-AR",
-      "description": "{{ t_plain('seo.description') }}",
-      "image": "{{ share_image_url(t_plain('home.hero.image')) }}"
-    }
-    </script>
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": canonical_base ~ "#website",
+          "name": t_plain('global.brand'),
+          "url": canonical_base,
+          "inLanguage": "es-AR",
+          "description": t_plain('seo.description'),
+          "image": share_img,
+        },
+        {
+          "@type": "WebPage",
+          "@id": canonical_base ~ "#webpage",
+          "url": canonical_base,
+          "name": t_plain('seo.title'),
+          "description": t_plain('seo.description'),
+          "inLanguage": "es-AR",
+          "isPartOf": {"@id": canonical_base ~ "#website"},
+          "image": share_img,
+          "about": {
+            "@type": "Thing",
+            "name": t_plain('home.hero.title'),
+            "description": t_plain('seo.description'),
+            "image": share_img,
+          },
+        },
+      ],
+    } %}
+    <script type="application/ld+json">{{ structured | tojson }}</script>
 {% endblock %}
 
 {% block content %}
