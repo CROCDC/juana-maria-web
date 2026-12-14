@@ -1,4 +1,6 @@
 {% extends "base.html" %}
+{# An error page is not a page of the site: no canonical URL for it. #}
+{% set page_url = none %}
 
 {% block title %}Página no encontrada — {{ t('global.brand') }}{% endblock %}
 

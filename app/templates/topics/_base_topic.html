@@ -1,7 +1,8 @@
 {% extends "base.html" %}
 {% from "_macros.html" import editable_img with context %}
-
-{% block title %}{{ t('topic.' ~ topic.slug ~ '.title') }} — {{ t('global.brand') }}{% endblock %}
+{# Read by base.html: this page's <title>, description and share tags come from the
+   `seo.page.<slug>.*` fields ("Buscadores y redes" in the admin). #}
+{% set seo_key = 'seo.page.' ~ topic.slug %}
 
 {% block content %}
 <section class="topic-hero">

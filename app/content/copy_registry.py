@@ -33,7 +33,7 @@ from datetime import date
 from sitecopy import Group, Registry, Section, TextField
 
 from app.content.rumbos import RUMBOS
-from app.content.topics import TOPICS, Topic
+from app.content.topics import TOGGLEABLE_TOPICS, TOPICS, Topic
 
 
 def _year() -> str:
@@ -185,7 +185,9 @@ SEO = Group(
                 TextField(
                     "seo.title",
                     "Título en Google",
-                    "Juana María — Ballenera de 1941 · {years} años navegando el Río de la Plata",
+                    # Kept under ~60 characters so Google shows it whole; the years
+                    # sailing are still in the description.
+                    "Juana María — Ballenera de 1941 en el Río de la Plata",
                     resizable=False,
                 ),
                 TextField(
@@ -217,6 +219,35 @@ SEO = Group(
                     "La Juana María navegando a toda vela en el Río de la Plata.",
                     resizable=False,
                 ),
+            ),
+        ),
+        Section(
+            key="pages",
+            title="Las otras páginas",
+            note=(
+                "Título y descripción de cada página para Google y al compartir el link. "
+                "Conviene que el título no pase de 60 caracteres y la descripción de 155."
+            ),
+            # Rendered through a key built from the topic slug (see _base_topic.html),
+            # hence listed in DYNAMIC_COPY_KEYS. Defaults live on the Topic objects.
+            fields=tuple(
+                field
+                for topic in TOGGLEABLE_TOPICS
+                for field in (
+                    TextField(
+                        f"seo.page.{topic.slug}.title",
+                        f"{topic.nav_label} · Título en Google",
+                        topic.seo_title,
+                        resizable=False,
+                    ),
+                    TextField(
+                        f"seo.page.{topic.slug}.description",
+                        f"{topic.nav_label} · Descripción en Google",
+                        topic.seo_description,
+                        type="text",
+                        resizable=False,
+                    ),
+                )
             ),
         ),
     ),
@@ -943,7 +974,8 @@ REGISTRY = Registry(
 # Keys rendered through run-time-built `t('…')` calls, which the literal template scan
 # in `check_templates` cannot see, so they are passed as its `dynamic` allow-list to
 # keep them from being flagged as unrendered:
-#   * the topic cards/nav and the rumbos, built from a slug in a loop, and
+#   * the topic cards/nav and the rumbos, built from a slug in a loop,
+#   * the per-page title/description (`seo.page.<slug>.*`), built the same way, and
 #   * every media (`image`/`video`) field — the images are rendered by the
 #     `editable_img` macro, which calls `t(copy_key)` on the key it is handed rather than
 #     a literal; listing the media fields keeps them off the "declared but unrendered"
@@ -951,5 +983,6 @@ REGISTRY = Registry(
 DYNAMIC_COPY_KEYS: tuple[str, ...] = tuple(
     key
     for key, field in REGISTRY.fields.items()
-    if key.startswith("topic.") or key.startswith("rumbo.") or field.type in ("image", "video")
+    if key.startswith(("topic.", "rumbo.", "seo.page."))
+    or field.type in ("image", "video")
 )

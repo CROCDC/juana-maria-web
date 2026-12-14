@@ -1,12 +1,9 @@
 from __future__ import annotations
 
 from collections.abc import Iterator
-from datetime import date
 
 import pytest
 from playwright.sync_api import Browser, BrowserContext, Page, expect
-
-_YEARS_SAILING = date.today().year - 1941
 
 
 @pytest.fixture()
@@ -27,10 +24,7 @@ def test_homepage_loads_with_hero_and_all_sections(
     try:
         page.goto(f"{live_server}/", wait_until="networkidle")
 
-        expect(page).to_have_title(
-            f"Juana María — Ballenera de 1941 · {_YEARS_SAILING} años "
-            "navegando el Río de la Plata"
-        )
+        expect(page).to_have_title("Juana María — Ballenera de 1941 en el Río de la Plata")
         expect(page.get_by_role("heading", level=1, name="Juana María")).to_be_visible()
         expect(page.get_by_text("1941 · Buenos Aires")).to_be_visible()
 

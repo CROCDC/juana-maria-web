@@ -17,6 +17,16 @@ class Topic:
     # shot with its subject off-centre is lost at the default 50% 45%.
     image_position: str = "50% 45%"
     cta_label: str = "Ver más"
+    # What search engines and link previews show for the page (`<title>`, meta
+    # description, og/twitter). Defaults only: the owner edits both under "Buscadores
+    # y redes". Written from the page's own copy, never from facts the site does not
+    # state. The home page uses the `seo.*` fields instead.
+    seo_title: str = ""
+    seo_description: str = ""
+    # schema.org type of the page in its JSON-LD: CollectionPage for the pages that
+    # list a set of items (the rumbos, the seminars), WebPage otherwise. No page lists
+    # dated events, so none of them is an Event.
+    schema_type: str = "WebPage"
 
     @property
     def endpoint(self) -> str:
@@ -44,6 +54,12 @@ TOPICS: list[Topic] = [
         template="topics/routes.html",
         image="aerial/sailing-away",
         cta_label="Ver los rumbos",
+        seo_title="Los rumbos: Buenos Aires, Delta y Uruguay — Juana María",
+        seo_description=(
+            "Desde San Isidro, la Juana María navega hacia el atardecer frente a Buenos "
+            "Aires, fondea en el Delta del Paraná o cruza a la Banda Oriental."
+        ),
+        schema_type="CollectionPage",
     ),
     Topic(
         slug="crew-program",
@@ -53,6 +69,11 @@ TOPICS: list[Topic] = [
         template="topics/crew-program.html",
         image="on-deck/deck-sunrise",
         cta_label="Quiero ser tripulante",
+        seo_title="Programa de tripulantes — Juana María",
+        seo_description=(
+            "Súmate un día a la tripulación de la Juana María, ballenera de 1941, en el "
+            "Río de la Plata. Sin experiencia previa; sólo se comparten gastos operativos."
+        ),
     ),
     Topic(
         slug="historic-sailings",
@@ -63,6 +84,11 @@ TOPICS: list[Topic] = [
         image="heritage/sail-plan-campos",
         image_position="50% 72%",
         cta_label="Ver más",
+        seo_title="Navegación histórica en el Río de la Plata — Juana María",
+        seo_description=(
+            "Cada mes, la Juana María navega rumbos marcados por efemérides —Garay, "
+            "Cevallos, Brown, Vito Dumas— con historiadores e historiadoras a bordo."
+        ),
     ),
     Topic(
         slug="seminars",
@@ -73,6 +99,12 @@ TOPICS: list[Topic] = [
         image="details/lamp-and-barometer",
         image_position="62% 24%",
         cta_label="Ver los seminarios",
+        seo_title="Seminarios de navegación a bordo — Juana María",
+        seo_description=(
+            "Seminarios a bordo de la Juana María: navegación por estima, astronómica y "
+            "satelital, maniobra con mesana, trinquetilla y orza, e historia naval."
+        ),
+        schema_type="CollectionPage",
     ),
     Topic(
         slug="reading-circle",
@@ -83,6 +115,11 @@ TOPICS: list[Topic] = [
         image="interior/books-aboard",
         image_position="50% 68%",
         cta_label="Ver el ciclo",
+        seo_title="Ciclo de lectura a bordo — Juana María",
+        seo_description=(
+            "Un ciclo de lectura a bordo de la Juana María, ballenera de madera de 1941 "
+            "que navega el Río de la Plata desde el Yacht Club San Isidro."
+        ),
     ),
     Topic(
         slug="other-activities",
@@ -93,6 +130,11 @@ TOPICS: list[Topic] = [
         image="details/bronze-vent",
         image_position="38% 22%",
         cta_label="Ver más",
+        seo_title="Otras actividades a bordo — Juana María",
+        seo_description=(
+            "Otras propuestas y actividades sobre la cubierta de la Juana María, ballenera "
+            "de doble proa de 1941 que sigue navegando el Río de la Plata."
+        ),
     ),
 ]
 
