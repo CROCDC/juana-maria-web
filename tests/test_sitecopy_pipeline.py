@@ -57,7 +57,7 @@ def staged_size(app: Any, key: str, token: str) -> Iterator[None]:
         # A key the page itself renders, not just the shared header — a rewrite that
         # only ever reached base.html would still look healthy.
         ("/", "home.hero.title"),
-        ("/crew-program", "crew.lead"),
+        ("/tripulantes", "crew.lead"),
     ],
 )
 def test_the_rewrite_still_sees_the_html(
@@ -95,7 +95,7 @@ def test_a_size_wraps_the_value_without_breaking_the_prose(
     wrapper = f'<div class="sc-s-block sc-s-{SIZE}">'
 
     with staged_size(app_instance, "crew.body", SIZE):
-        html = app_instance.test_client().get("/crew-program").get_data(as_text=True)
+        html = app_instance.test_client().get("/tripulantes").get_data(as_text=True)
 
     assert wrapper in html
     assert '<div class="prose reveal">' in html.split(wrapper, 1)[0]

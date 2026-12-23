@@ -1,12 +1,17 @@
-{% macro resp_img(key, alt, sizes, klass='', priority=false, position='') %}
+{# The webp candidates of a bundled photo. The manifest lists the variants the build
+   actually wrote; the width filter is the fallback for a photo that predates it. #}
+{% macro webp_srcset(key) %}
   {%- set dims = IMG.get(key, {'w': 1600, 'h': 1067}) -%}
-  {# The manifest lists the variants the build actually wrote; the width filter is the
-     fallback for a photo that predates it. #}
   {%- set widths = dims.get('widths') or IMG_WIDTHS | select('le', dims.w) | list -%}
   {%- if not widths -%}{%- set widths = [dims.w] -%}{%- endif -%}
+  {%- for w in widths %}{{ url_for('static', filename='img/' ~ key ~ '-' ~ w ~ '.webp') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor -%}
+{% endmacro %}
+
+{% macro resp_img(key, alt, sizes, klass='', priority=false, position='') %}
+  {%- set dims = IMG.get(key, {'w': 1600, 'h': 1067}) -%}
   <picture>
     <source type="image/webp"
-            srcset="{% for w in widths %}{{ url_for('static', filename='img/' ~ key ~ '-' ~ w ~ '.webp') }} {{ w }}w{% if not loop.last %}, {% endif %}{% endfor %}"
+            srcset="{{ webp_srcset(key) }}"
             sizes="{{ sizes }}">
     <img src="{{ url_for('static', filename='img/' ~ key ~ '-fallback.jpg') }}"
          alt="{{ alt }}"

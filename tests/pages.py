@@ -2,7 +2,9 @@ from __future__ import annotations
 
 PUBLIC_PAGES: list[str] = [
     "/",
-    "/crew-program",
+    "/tripulantes",
+    "/ballenera-rioplatense",
+    "/manuel-campos",
 ]
 
 VIEWPORTS: list[tuple[str, int, int]] = [

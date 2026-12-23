@@ -33,7 +33,7 @@ from datetime import date
 from sitecopy import Group, Registry, Section, TextField
 
 from app.content.rumbos import RUMBOS
-from app.content.topics import TOPICS, Topic
+from app.content.topics import TOGGLEABLE_TOPICS, TOPICS, Topic
 
 
 def _year() -> str:
@@ -185,7 +185,9 @@ SEO = Group(
                 TextField(
                     "seo.title",
                     "Título en Google",
-                    "Juana María — Ballenera de 1941 · {years} años navegando el Río de la Plata",
+                    # Kept under ~60 characters so Google shows it whole. "Velero
+                    # clásico" is what people search; "ballenera" is in the description.
+                    "Juana María — Velero clásico de madera de 1941, San Isidro",
                     resizable=False,
                 ),
                 TextField(
@@ -219,6 +221,35 @@ SEO = Group(
                 ),
             ),
         ),
+        Section(
+            key="pages",
+            title="Las otras páginas",
+            note=(
+                "Título y descripción de cada página para Google y al compartir el link. "
+                "Conviene que el título no pase de 60 caracteres y la descripción de 155."
+            ),
+            # Rendered through a key built from the topic slug (see _base_topic.html),
+            # hence listed in DYNAMIC_COPY_KEYS. Defaults live on the Topic objects.
+            fields=tuple(
+                field
+                for topic in TOGGLEABLE_TOPICS
+                for field in (
+                    TextField(
+                        f"seo.page.{topic.slug}.title",
+                        f"{topic.nav_label} · Título en Google",
+                        topic.seo_title,
+                        resizable=False,
+                    ),
+                    TextField(
+                        f"seo.page.{topic.slug}.description",
+                        f"{topic.nav_label} · Descripción en Google",
+                        topic.seo_description,
+                        type="text",
+                        resizable=False,
+                    ),
+                )
+            ),
+        ),
     ),
 )
 
@@ -236,7 +267,7 @@ HOME = Group(
             title="Portada",
             note="Lo primero que se ve al entrar. (La bajada con la letra capital queda fija en el diseño.)",
             fields=(
-                TextField("home.hero.eyebrow", "Antetítulo", "Ballenera"),
+                TextField("home.hero.eyebrow", "Antetítulo", "Velero clásico · Ballenera"),
                 TextField("home.hero.title", "Título", "Juana María"),
                 TextField("home.hero.location", "Lugar y año", "1941 · Buenos Aires"),
                 TextField("home.hero.years_label", "Texto bajo el contador de años", "años navegando"),
@@ -270,6 +301,11 @@ HOME = Group(
                     type="rich",
                 ),
                 TextField("home.prologo.more_link", "Enlace a la historia", "Conoce su historia"),
+                TextField(
+                    "home.prologo.type_link",
+                    "Enlace a «Qué es una ballenera»",
+                    "Qué es una ballenera",
+                ),
             ),
         ),
         Section(
@@ -520,7 +556,7 @@ ROUTES = Group(
     title="Los rumbos",
     description="La página de rumbos y cada uno de los rumbos.",
     category="Páginas",
-    preview_path="/routes",
+    preview_path="/rumbos",
     sections=(
         Section(
             key="intro",
@@ -567,7 +603,7 @@ SEMINARS = Group(
     title="Seminarios a bordo",
     description="La página de seminarios.",
     category="Páginas",
-    preview_path="/seminars",
+    preview_path="/seminarios",
     sections=(
         Section(
             key="intro",
@@ -694,7 +730,7 @@ HISTORIC = Group(
     title="Navegación histórica",
     description="La página de navegaciones históricas.",
     category="Páginas",
-    preview_path="/historic-sailings",
+    preview_path="/navegaciones-historicas",
     sections=(
         Section(
             key="body",
@@ -738,7 +774,7 @@ CREW = Group(
     title="Programa de tripulantes",
     description="La página del programa de tripulantes y su formulario.",
     category="Páginas",
-    preview_path="/crew-program",
+    preview_path="/tripulantes",
     sections=(
         Section(
             key="intro",
@@ -822,6 +858,112 @@ CREW = Group(
                 TextField("crew.success.follow", "Antes del enlace a Instagram", "Mientras tanto, puedes seguirnos en"),
                 TextField("crew.success.again", "Enlace para cargar otra", "Cargar otra inscripción"),
             ),
+        ),
+    ),
+)
+
+# --- Páginas de referencia (qué es una ballenera, Manuel M. Campos) --------------------
+#
+# Facts here are limited to what the site already states, the builder's plaque, and
+# published sources for the LEHG II. The wording follows the owner's own edits: Campos is
+# a "diseñador naval", and the Juana María is "una de las más antiguas", not the oldest.
+
+GUIDES = Group(
+    key="guides",
+    title="Páginas de referencia",
+    description="«Qué es una ballenera rioplatense» y «Manuel M. Campos».",
+    category="Páginas",
+    preview_path="/ballenera-rioplatense",
+    sections=(
+        Section(
+            key="ballenera",
+            title="Qué es una ballenera",
+            fields=(
+                TextField("guide.ballenera.eyebrow", "Antetítulo", "El tipo de barco"),
+                TextField(
+                    "guide.ballenera.lead",
+                    "Bajada",
+                    "Un velero de doble proa, con popa en punta como la proa, poco calado y "
+                    "orza rebatible, dibujado para el Río de la Plata.",
+                    type="text",
+                ),
+                TextField(
+                    "guide.ballenera.body",
+                    "Texto de la página",
+                    "<h2>Por qué se llama ballenera</h2>"
+                    "<p>La ballenera rioplatense es un velero de paseo y de travesía: no se "
+                    "usó para cazar ballenas. El nombre le viene de la forma. Los botes "
+                    "balleneros eran embarcaciones de doble proa, terminadas en punta en los "
+                    "dos extremos, y esa silueta es la que hereda.</p>"
+                    "<h2>Un barco para un río ancho y poco profundo</h2>"
+                    "<p>El Río de la Plata es enorme, de poca agua y de ola corta. Un velero "
+                    "de quilla profunda encuentra ahí un límite: hay bancos, canales y "
+                    "amarras a los que no llega. La ballenera responde con poco calado y una "
+                    "orza rebatible, que se baja para ceñir y se levanta para pasar los "
+                    "bajos. La Juana María cala 0,60 m.</p>"
+                    "<h2>Cómo reconocerla</h2>"
+                    "<ul>"
+                    "<li><strong>Doble proa:</strong> la popa termina en punta, como la proa.</li>"
+                    "<li><strong>Poco calado:</strong> puede navegar y fondear donde otros "
+                    "veleros no entran.</li>"
+                    "<li><strong>Orza rebatible:</strong> se sube o se baja según el fondo.</li>"
+                    "<li><strong>Casco de madera:</strong> en la Juana María, viraró, con "
+                    "quilla, roda y codaste de lapacho.</li>"
+                    "</ul>"
+                    "<h2>De Noruega al Tigre</h2>"
+                    "<p>En 1939 Manuel M. Campos dibujó la <em>Nutria</em>, primera ballenera "
+                    "de su estilo en la región. Se inspiró en los veleros noruegos de doble "
+                    "proa que Colin Archer (1832–1921) había diseñado en el siglo XIX.</p>"
+                    "<h2>La Juana María, ballenera de 1941</h2>"
+                    "<p>La Juana María se construyó dos años después de la <em>Nutria</em>, en "
+                    "el astillero de Agustín Cadenazzi, en Tigre. Mide 10,65 m de eslora y "
+                    "2,47 m de manga, y es una de las balleneras más antiguas que siguen "
+                    "navegando el Río de la Plata.</p>",
+                    type="rich",
+                ),
+            ),
+        ),
+        Section(
+            key="manuel-campos",
+            title="Manuel M. Campos",
+            fields=(
+                TextField("guide.manuel-campos.eyebrow", "Antetítulo", "El tablero de dibujo"),
+                TextField(
+                    "guide.manuel-campos.lead",
+                    "Bajada",
+                    "Del mismo tablero salieron la Juana María y el LEHG II, el velero con el "
+                    "que Vito Dumas dio la vuelta al mundo en solitario.",
+                    type="text",
+                ),
+                TextField(
+                    "guide.manuel-campos.body",
+                    "Texto de la página",
+                    "<p>Manuel M. Campos (1894–1987) fue un diseñador naval argentino. Su obra "
+                    "se reconoce por los cascos de doble proa: barcos marineros, inspirados en "
+                    "la tradición noruega de Colin Archer y pensados para estas "
+                    "aguas.</p>"
+                    "<h2>El LEHG II de Vito Dumas</h2>"
+                    "<p>Campos diseñó el <em>LEHG II</em> en 1933 y el barco se construyó en "
+                    "1934. Es un ketch de doble proa de unos 9,5 metros. Entre 1942 y 1943, en "
+                    "plena Segunda Guerra Mundial, Vito Dumas dio con él la vuelta al mundo en "
+                    "solitario, pasando por los tres grandes cabos. Hoy se conserva en el Museo "
+                    "Naval de la Nación, en Tigre.</p>"
+                    "<h2>Las balleneras</h2>"
+                    "<p>En 1939 dibujó la <em>Nutria</em>, primera ballenera de su estilo en la "
+                    "región: un velero de doble proa, poco calado y orza rebatible para el Río "
+                    "de la Plata.</p>"
+                    "<h2>La Juana María</h2>"
+                    "<p>En 1941 se construyó la Juana María. La placa de bronce que lleva a "
+                    "bordo conserva los nombres de los dos oficios que la hicieron: Manuel M. "
+                    "Campos, dibujante, y Agustín Cadenazzi, constructor, en Tigre.</p>",
+                    type="rich",
+                ),
+            ),
+        ),
+        Section(
+            key="more",
+            title="Enlaces al final",
+            fields=(TextField("guide.more", "Título de los enlaces", "Sigue por aquí"),),
         ),
     ),
 )
@@ -934,7 +1076,7 @@ NAV_CARDS = Group(
 
 
 REGISTRY = Registry(
-    groups=(GLOBAL, SEO, HOME, NAV_CARDS, ROUTES, SEMINARS, HISTORIC, CREW, MISC),
+    groups=(GLOBAL, SEO, HOME, NAV_CARDS, ROUTES, SEMINARS, HISTORIC, CREW, GUIDES, MISC),
     tokens=("global.brand",),
     computed_tokens={"year": _year, "years": _years_sailing},
 )
@@ -943,7 +1085,9 @@ REGISTRY = Registry(
 # Keys rendered through run-time-built `t('…')` calls, which the literal template scan
 # in `check_templates` cannot see, so they are passed as its `dynamic` allow-list to
 # keep them from being flagged as unrendered:
-#   * the topic cards/nav and the rumbos, built from a slug in a loop, and
+#   * the topic cards/nav and the rumbos, built from a slug in a loop,
+#   * the reference pages (`guide.<slug>.*`), which share one template,
+#   * the per-page title/description (`seo.page.<slug>.*`), built the same way, and
 #   * every media (`image`/`video`) field — the images are rendered by the
 #     `editable_img` macro, which calls `t(copy_key)` on the key it is handed rather than
 #     a literal; listing the media fields keeps them off the "declared but unrendered"
@@ -951,5 +1095,6 @@ REGISTRY = Registry(
 DYNAMIC_COPY_KEYS: tuple[str, ...] = tuple(
     key
     for key, field in REGISTRY.fields.items()
-    if key.startswith("topic.") or key.startswith("rumbo.") or field.type in ("image", "video")
+    if key.startswith(("topic.", "rumbo.", "seo.page.", "guide."))
+    or field.type in ("image", "video")
 )

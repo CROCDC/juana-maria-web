@@ -57,7 +57,7 @@ def test_side_menu_covers_page_when_scrolled(
     )
     page = context.new_page()
     try:
-        page.goto(f"{live_server}/crew-program", wait_until="networkidle")
+        page.goto(f"{live_server}/tripulantes", wait_until="networkidle")
         page.evaluate("window.scrollTo(0, 600)")
         page.wait_for_function("document.getElementById('nav').classList.contains('is-scrolled')")
 

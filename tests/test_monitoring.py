@@ -227,7 +227,7 @@ def test_topic_page_survives_the_outage_on_the_last_known_state(
     client: Any, db_down: None
 ) -> None:
     assert client.get("/").status_code == 200  # warms nothing; the read already ran
-    assert client.get("/crew-program").status_code == 200
+    assert client.get("/tripulantes").status_code == 200
     assert client.get("/sitemap.xml").status_code == 200
 
 
@@ -241,7 +241,7 @@ def test_cold_process_during_an_outage_falls_back_to_the_shipped_defaults(
     monkeypatch.setattr(topic_visibility_repository, "_last_known", None)
 
     body = client.get("/").get_data(as_text=True)
-    assert client.get("/crew-program").status_code == 200
+    assert client.get("/tripulantes").status_code == 200
     # Still honours what the site ships with, so an unpublished topic stays unpublished.
     assert "Seminarios a bordo" not in body
 
@@ -252,14 +252,14 @@ def test_unknown_visibility_answers_503_not_404(
     """A guess that a page is unpublished must not be served to Google as "gone"."""
     monkeypatch.setattr(topic_visibility_repository, "_last_known", None)
 
-    resp = client.get("/seminars")
+    resp = client.get("/seminarios")
     assert resp.status_code == 503
     assert resp.headers["Retry-After"] == "300"
     assert "Volvemos en un momento" in resp.get_data(as_text=True)
 
 
 def test_an_unpublished_topic_still_404s_when_the_database_answers(client: Any) -> None:
-    assert client.get("/seminars").status_code == 404
+    assert client.get("/seminarios").status_code == 404
 
 
 def test_admin_still_fails_loudly_during_the_outage(
@@ -274,7 +274,7 @@ def test_admin_still_fails_loudly_during_the_outage(
 
 def test_a_degraded_page_is_not_handed_to_the_cdn(client: Any, db_down: None) -> None:
     """Caching an outage's output would keep it on screen long after it ended."""
-    resp = client.get("/crew-program")
+    resp = client.get("/tripulantes")
     assert resp.status_code == 200
     assert "Vercel-CDN-Cache-Control" not in resp.headers
 
@@ -318,5 +318,5 @@ def test_reading_the_admin_does_not_purge(
 
 def test_a_public_form_post_does_not_purge(client: Any, purges: list[bool]) -> None:
     """The crew form writes to the database but changes nothing a visitor can see."""
-    client.post("/crew-program", data={"full_name": "", "email": ""})
+    client.post("/tripulantes", data={"full_name": "", "email": ""})
     assert purges == []

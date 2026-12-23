@@ -1,0 +1,28 @@
+{% extends "topics/_base_topic.html" %}
+{# One template for the reference pages: everything they say lives in `guide.<slug>.*`. #}
+
+{% block topic_eyebrow %}{{ t('guide.' ~ topic.slug ~ '.eyebrow') }}{% endblock %}
+
+{% block topic_lead %}
+<p class="lede">{{ t('guide.' ~ topic.slug ~ '.lead') }}</p>
+{% endblock %}
+
+{% block topic_body %}
+<div class="prose guide reveal">
+  {{ t('guide.' ~ topic.slug ~ '.body') }}
+</div>
+{% set related = nav_topics
+     | selectattr('slug', 'in', ['ballenera', 'manuel-campos', 'routes', 'crew-program'])
+     | rejectattr('slug', 'equalto', topic.slug)
+     | list %}
+{% if related %}
+<div class="prose guide guide__more reveal">
+  <h2>{{ t('guide.more') }}</h2>
+  <ul>
+    {% for nt in related %}
+    <li><a class="link-underline" href="{{ url_for(nt.endpoint) }}">{{ t('topic.' ~ nt.slug ~ '.title') }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endblock %}

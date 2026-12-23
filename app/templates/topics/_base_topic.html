@@ -1,12 +1,62 @@
 {% extends "base.html" %}
 {% from "_macros.html" import editable_img with context %}
+{# Read by base.html: this page's <title>, description and share tags come from the
+   `seo.page.<slug>.*` fields ("Buscadores y redes" in the admin). #}
+{% set seo_key = 'seo.page.' ~ topic.slug %}
+{% set noindex = topic.pending %}
+{% set share_asset = topic_share_asset(topic, t_plain('topic.' ~ topic.slug ~ '.image')) %}
 
-{% block title %}{{ t('topic.' ~ topic.slug ~ '.title') }} — {{ t('global.brand') }}{% endblock %}
+{% block structured_data %}
+    {# Built as a dict and serialized with `tojson`, so every value is escaped as JSON.
+       t_plain() because a click-to-edit marker inside JSON would survive as literal
+       text; it still lists the keys in the editor's panel. #}
+    {% set site = {
+      "@type": "WebSite",
+      "@id": canonical_base ~ "#website",
+      "name": t_plain('global.brand'),
+      "url": canonical_base,
+    } %}
+    {% set structured = {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": topic.schema_type,
+          "@id": canonical_url ~ "#webpage",
+          "url": canonical_url,
+          "name": t_plain('seo.page.' ~ topic.slug ~ '.title'),
+          "description": t_plain('seo.page.' ~ topic.slug ~ '.description'),
+          "inLanguage": "es-AR",
+          "isPartOf": site,
+          "image": share_image_url(t_plain('topic.' ~ topic.slug ~ '.image')),
+          "breadcrumb": {"@id": canonical_url ~ "#breadcrumb"},
+        },
+        {
+          "@type": "BreadcrumbList",
+          "@id": canonical_url ~ "#breadcrumb",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": t_plain('global.brand'),
+              "item": canonical_base,
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": t_plain('topic.' ~ topic.slug ~ '.title'),
+              "item": canonical_url,
+            },
+          ],
+        },
+      ],
+    } %}
+    <script type="application/ld+json">{{ structured | tojson }}</script>
+{% endblock %}
 
 {% block content %}
 <section class="topic-hero">
   <div class="topic-hero__media" aria-hidden="true">
-    {{ editable_img('topic.' ~ topic.slug ~ '.image', '', '100vw', position=topic.image_position) }}
+    {{ editable_img('topic.' ~ topic.slug ~ '.image', '', '100vw', priority=true, position=topic.image_position) }}
   </div>
   <div class="topic-hero__scrim"></div>
   <div class="wrap topic-hero__inner reveal is-in">

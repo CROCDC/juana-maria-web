@@ -14,6 +14,7 @@ from sitecopy import FileStore, LocalFileStore, SiteCopy
 from werkzeug.wrappers import Response as WerkzeugResponse
 
 from app.cdn import SITE_TAG, invalidate_site_cache
+from app.content.topics import Topic
 
 load_dotenv()
 
@@ -307,6 +308,11 @@ def create_app() -> Flask:
             "rumbos": RUMBOS,
             "rumbos_by_key": RUMBOS_BY_KEY,
             "canonical_base": canonical_root(),
+            # This page's own canonical URL: the canonical origin plus the path, with no
+            # query string (`/tripulantes?sent=1` is the same page). It used to be the
+            # site root on every page, which told Google that each topic page was a
+            # duplicate of the home page.
+            "canonical_url": canonical_root().rstrip("/") + request.path,
         }
 
     @app.context_processor
@@ -346,19 +352,34 @@ def create_app() -> Flask:
         def share_image_url(value: object) -> str:
             """An absolute URL for a share/JSON-LD image, from an image-field value.
 
-            A bundled ``/static`` path goes through the cache-busting static URL (so the
-            default output is byte-for-byte what the site emitted before); an already
-            absolute ``http(s)`` URL is used as-is.
+            A bundled ``/static`` path goes through the cache-busting static URL, on the
+            canonical origin like the page's canonical and og:url (not on whatever host
+            the request came in on); an already absolute ``http(s)`` URL is used as-is.
             """
             text = value if isinstance(value, str) else ""
             if text.startswith(("http://", "https://")):
                 return text
             prefix = "/static/"
             if text.startswith(prefix):
-                return static_url("static", filename=text[len(prefix) :], _external=True)
+                text = static_url("static", filename=text[len(prefix) :])
             return canonical_root().rstrip("/") + "/" + text.lstrip("/")
 
-        return {"img_src": img_src, "share_image_url": share_image_url}
+        def topic_share_asset(topic: Topic, image: object) -> str | None:
+            """The topic's 1200x630 share crop, while its photo is the bundled one.
+
+            `scripts/build_share_images.py` cuts these. Once the owner picks another
+            photo the crop would show the wrong picture, so the page falls back to the
+            home hero.
+            """
+            if image == f"{static_prefix}{topic.image}{fallback_suffix}":
+                return f"{static_prefix}share/{topic.slug}.jpg"
+            return None
+
+        return {
+            "img_src": img_src,
+            "share_image_url": share_image_url,
+            "topic_share_asset": topic_share_asset,
+        }
 
     @app.context_processor
     def inject_topics() -> dict[str, object]:

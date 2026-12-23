@@ -43,20 +43,20 @@ def test_neutral_names_pass_removed_private_names(client: Any) -> None:
 
 
 def test_published_topic_page_returns_200(client: Any) -> None:
-    resp = client.get("/crew-program")
+    resp = client.get("/tripulantes")
     assert resp.status_code == 200
     assert "Programa de tripulantes" in resp.get_data(as_text=True)
 
 
 def test_unpublished_topic_page_returns_404(client: Any) -> None:
-    assert client.get("/seminars").status_code == 404
+    assert client.get("/seminarios").status_code == 404
 
 
 def test_enabling_a_topic_makes_its_page_reachable(client: Any, app_instance: Any) -> None:
-    assert client.get("/seminars").status_code == 404
+    assert client.get("/seminarios").status_code == 404
     with app_instance.app_context():
         TopicVisibilityRepository.set_enabled("seminars", True)
-    resp = client.get("/seminars")
+    resp = client.get("/seminarios")
     assert resp.status_code == 200
     assert "Seminarios a bordo" in resp.get_data(as_text=True)
     assert "Seminarios a bordo" in client.get("/").get_data(as_text=True)
@@ -66,7 +66,7 @@ def test_home_shows_crew_cta_band_when_published(client: Any) -> None:
     body = client.get("/").get_data(as_text=True)
     assert 'class="crew-cta"' in body
     assert "Quiero ser tripulante" in body
-    assert 'href="/crew-program"' in body
+    assert 'href="/tripulantes"' in body
 
 
 def test_home_hides_crew_cta_when_unpublished(client: Any, app_instance: Any) -> None:
@@ -77,7 +77,7 @@ def test_home_hides_crew_cta_when_unpublished(client: Any, app_instance: Any) ->
 
 
 def test_crew_form_renders_on_published_page(client: Any) -> None:
-    body = client.get("/crew-program").get_data(as_text=True)
+    body = client.get("/tripulantes").get_data(as_text=True)
     assert "<form" in body
     assert 'name="full_name"' in body
     assert 'name="email"' in body
@@ -85,7 +85,7 @@ def test_crew_form_renders_on_published_page(client: Any) -> None:
 
 def test_crew_form_valid_submission_persists(client: Any, app_instance: Any) -> None:
     resp = client.post(
-        "/crew-program",
+        "/tripulantes",
         data={
             "full_name": "Ada Lovelace",
             "email": "ada@example.com",
@@ -112,7 +112,7 @@ def test_crew_form_valid_submission_persists(client: Any, app_instance: Any) -> 
 
 def test_crew_form_ignores_unknown_rumbo(client: Any, app_instance: Any) -> None:
     client.post(
-        "/crew-program",
+        "/tripulantes",
         data={
             "full_name": "Eve",
             "email": "eve@example.com",
@@ -129,7 +129,7 @@ def test_crew_form_ignores_unknown_rumbo(client: Any, app_instance: Any) -> None
 
 def test_crew_form_requires_whatsapp_and_age(client: Any, app_instance: Any) -> None:
     resp = client.post(
-        "/crew-program",
+        "/tripulantes",
         data={"full_name": "Sin WhatsApp", "email": "ok@example.com"},
     )
     assert resp.status_code == 200
@@ -141,7 +141,7 @@ def test_crew_form_requires_whatsapp_and_age(client: Any, app_instance: Any) -> 
 
 
 def test_crew_form_thank_you_state_after_redirect(client: Any) -> None:
-    body = client.get("/crew-program?sent=1").get_data(as_text=True)
+    body = client.get("/tripulantes?sent=1").get_data(as_text=True)
     assert "Recibimos tu inscripción" in body
     assert "<form" not in body
 
@@ -150,7 +150,7 @@ def test_crew_form_invalid_shows_errors_and_saves_nothing(
     client: Any, app_instance: Any
 ) -> None:
     resp = client.post(
-        "/crew-program", data={"full_name": "Sin Mail", "email": ""}
+        "/tripulantes", data={"full_name": "Sin Mail", "email": ""}
     )
     assert resp.status_code == 200
     assert "Ingresa tu email" in resp.get_data(as_text=True)
@@ -160,7 +160,7 @@ def test_crew_form_invalid_shows_errors_and_saves_nothing(
 
 def test_crew_form_rejects_malformed_email(client: Any, app_instance: Any) -> None:
     resp = client.post(
-        "/crew-program", data={"full_name": "Bad Mail", "email": "not-an-email"}
+        "/tripulantes", data={"full_name": "Bad Mail", "email": "not-an-email"}
     )
     assert resp.status_code == 200
     assert "no parece válido" in resp.get_data(as_text=True)
@@ -171,9 +171,9 @@ def test_crew_form_rejects_malformed_email(client: Any, app_instance: Any) -> No
 def test_crew_form_404_when_topic_unpublished(client: Any, app_instance: Any) -> None:
     with app_instance.app_context():
         TopicVisibilityRepository.set_enabled("crew-program", False)
-    assert client.get("/crew-program").status_code == 404
+    assert client.get("/tripulantes").status_code == 404
     assert (
-        client.post("/crew-program", data={"full_name": "X", "email": "x@y.com"}).status_code
+        client.post("/tripulantes", data={"full_name": "X", "email": "x@y.com"}).status_code
         == 404
     )
 
@@ -197,8 +197,8 @@ def test_admin_login_then_toggle_publishes_topic(client: Any, app_instance: Any)
     assert login.status_code == 302
     save = client.post("/admin/topics", data={"enabled": ["seminars"]})
     assert save.status_code == 302
-    assert client.get("/seminars").status_code == 200
-    assert client.get("/crew-program").status_code == 404
+    assert client.get("/seminarios").status_code == 200
+    assert client.get("/tripulantes").status_code == 404
 
 
 def test_admin_logout_clears_session(client: Any, app_instance: Any) -> None:
@@ -258,8 +258,8 @@ def test_post_to_index_is_method_not_allowed(client: Any) -> None:
 
 def test_sitemap_lists_only_published_topics(client: Any) -> None:
     body = client.get("/sitemap.xml").get_data(as_text=True)
-    assert "/crew-program" in body
-    assert "/seminars" not in body
+    assert "/tripulantes" in body
+    assert "/seminarios" not in body
 
 
 CANONICAL = "https://velaclasica.ar"
@@ -275,9 +275,9 @@ def test_www_host_301s_to_apex_preserving_path_and_query(
     client: Any, app_instance: Any, monkeypatch: Any
 ) -> None:
     _canonicalize(monkeypatch, app_instance)
-    resp = client.get("/crew-program?utm=ig", base_url="http://www.velaclasica.ar")
+    resp = client.get("/tripulantes?utm=ig", base_url="http://www.velaclasica.ar")
     assert resp.status_code == 301
-    assert resp.headers["Location"] == "https://velaclasica.ar/crew-program?utm=ig"
+    assert resp.headers["Location"] == "https://velaclasica.ar/tripulantes?utm=ig"
 
 
 def test_internal_subdomain_301s_to_apex(

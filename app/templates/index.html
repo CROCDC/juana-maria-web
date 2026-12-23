@@ -1,8 +1,10 @@
 {% extends "base.html" %}
-{% from "_macros.html" import editable_img, variant_src, topic_card with context %}
+{% from "_macros.html" import editable_img, variant_src, topic_card, webp_srcset with context %}
 
 {% block head_extra %}
-    {# Preload the hero. While it is the bundled photo we hint its webp srcset; once the
+    {# Preload the hero. While it is the bundled photo we hint its webp srcset — the same
+       one the <picture> uses, or a phone picks a different width for each and downloads
+       the hero twice; once the
        admin points it at a custom image we just preload that URL. #}
     {% set hero_img = img_src(t_plain('home.hero.image')) %}
     {% if hero_img.responsive %}
@@ -10,27 +12,63 @@
       rel="preload"
       as="image"
       type="image/webp"
-      imagesrcset="{{ url_for('static', filename='img/' ~ hero_img.base ~ '-1280.webp') }} 1280w, {{ url_for('static', filename='img/' ~ hero_img.base ~ '-1920.webp') }} 1920w"
+      imagesrcset="{{ webp_srcset(hero_img.base) }}"
       imagesizes="100vw"
       fetchpriority="high" />
     {% else %}
     <link rel="preload" as="image" href="{{ hero_img.src }}" fetchpriority="high" />
     {% endif %}
+{% endblock %}
 
-    {# Serialized into JSON, so t_plain() (marker-free) — a click-to-edit marker inside
-       json.dumps output would survive as literal text. The keys are still recorded for
-       the editor's side panel. #}
-    <script type="application/ld+json">
-    {
+{% block structured_data %}
+    {# Built as a dict and serialized with `tojson`, so every value is escaped as JSON.
+       t_plain() because a click-to-edit marker inside JSON would survive as literal
+       text; it still lists the keys in the editor's panel.
+
+       The boat itself is described as a plain `Thing`: schema.org's `Vehicle` is a
+       subtype of `Product`, which Google validates as a product listing (offers, price,
+       ratings) that the Juana María is not. #}
+    {% set share_img = share_image_url(t_plain('home.hero.image')) %}
+    {% set structured = {
       "@context": "https://schema.org",
-      "@type": "WebSite",
-      "name": "{{ t_plain('global.brand') }}",
-      "url": "{{ request.url_root }}",
-      "inLanguage": "es-AR",
-      "description": "{{ t_plain('seo.description') }}",
-      "image": "{{ share_image_url(t_plain('home.hero.image')) }}"
-    }
-    </script>
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": canonical_base ~ "#website",
+          "name": t_plain('global.brand'),
+          "url": canonical_base,
+          "inLanguage": "es-AR",
+          "description": t_plain('seo.description'),
+          "image": share_img,
+          "publisher": {"@id": canonical_base ~ "#organization"},
+        },
+        {
+          "@type": "Organization",
+          "@id": canonical_base ~ "#organization",
+          "name": t_plain('global.brand'),
+          "url": canonical_base,
+          "logo": share_image_url('/static/icon-512.png'),
+          "sameAs": [t_plain('global.social_url')],
+        },
+        {
+          "@type": "WebPage",
+          "@id": canonical_base ~ "#webpage",
+          "url": canonical_base,
+          "name": t_plain('seo.title'),
+          "description": t_plain('seo.description'),
+          "inLanguage": "es-AR",
+          "isPartOf": {"@id": canonical_base ~ "#website"},
+          "image": share_img,
+          "about": {
+            "@type": "Thing",
+            "name": t_plain('home.hero.title'),
+            "description": t_plain('seo.description'),
+            "image": share_img,
+          },
+        },
+      ],
+    } %}
+    <script type="application/ld+json">{{ structured | tojson }}</script>
 {% endblock %}
 
 {% block content %}
@@ -72,6 +110,10 @@
       <div class="prose reveal" data-delay="1">
         {{ t('home.prologo.body') }}
         <p><a class="link-underline" href="#historia">{{ t('home.prologo.more_link') }} &rarr;</a></p>
+        {% set type_page = nav_topics | selectattr('slug', 'equalto', 'ballenera') | list | first %}
+        {% if type_page %}
+        <p><a class="link-underline" href="{{ url_for(type_page.endpoint) }}">{{ t('home.prologo.type_link') }} &rarr;</a></p>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -194,7 +236,7 @@
             data-full="{% if shot.responsive %}{{ variant_src(shot.base, 1280) }}{% else %}{{ shot.src }}{% endif %}"
             data-caption="{{ caption }}"
             aria-label="Ampliar: {{ caption }}">
-            {{ editable_img(img_key, '', '(min-width: 980px) 80vw, 100vw') }}
+            {{ editable_img(img_key, caption, '(min-width: 980px) 80vw, 100vw') }}
             <span class="carousel__cap">{{ caption }}</span>
           </button>
           {% endfor %}
