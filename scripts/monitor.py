@@ -25,7 +25,7 @@ from typing import Any
 RESEND_ENDPOINT = "https://api.resend.com/emails"
 NEON_API = "https://console.neon.tech/api/v2"
 
-DEFAULT_PATHS = "/,/routes,/crew-program,/historic-sailings,/sitemap.xml"
+DEFAULT_PATHS = "/,/rumbos,/tripulantes,/navegaciones-historicas,/sitemap.xml"
 
 # A 500 from a Vercel Function can take a while to come back; the whole run is cheap,
 # so wait long enough that a slow cold start is not reported as an outage.

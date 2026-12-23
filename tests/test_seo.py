@@ -14,6 +14,9 @@ from typing import Any
 
 from app.content.copy_registry import REGISTRY
 from app.content.topics import TOGGLEABLE_TOPICS
+from app.factory import db
+from app.models import TopicVisibility
+from app.repositories.crew_application_repository import CrewApplicationRepository
 from app.repositories.topic_visibility_repository import TopicVisibilityRepository
 
 CANONICAL = "https://velaclasica.ar"
@@ -93,7 +96,7 @@ def test_every_sitemap_page_has_its_own_metadata(
 ) -> None:
     _publish_all_and_canonicalize(app_instance, monkeypatch)
     locs = _sitemap_locs(client)
-    assert len(locs) == 1 + len(TOGGLEABLE_TOPICS)
+    assert len(locs) == 1 + len([t for t in TOGGLEABLE_TOPICS if not t.pending])
 
     titles: set[str] = set()
     descriptions: set[str] = set()
@@ -113,12 +116,15 @@ def test_every_sitemap_page_has_its_own_metadata(
         assert page.meta["twitter:card"] == ["summary_large_image"]
         for tag in ("og:title", "og:description", "og:image", "og:type"):
             assert page.meta.get(tag, [""])[0], (loc, tag)
-        assert page.meta["og:image"][0].startswith(CANONICAL + "/static/")
+        (share_image,) = page.meta["og:image"]
+        assert share_image.startswith(CANONICAL + "/static/")
+        assert client.get(share_image.removeprefix(CANONICAL)).status_code == 200, loc
+        assert "robots" not in page.meta, loc
         assert page.h1_count == 1, loc
 
         types = _types(page.json_ld)
         if loc == CANONICAL + "/":
-            assert {"WebSite", "WebPage"} <= types
+            assert {"WebSite", "Organization", "WebPage"} <= types
         else:
             assert "BreadcrumbList" in types, loc
 
@@ -130,22 +136,22 @@ def test_topic_breadcrumb_points_home_then_to_the_page(
     client: Any, app_instance: Any, monkeypatch: Any
 ) -> None:
     _publish_all_and_canonicalize(app_instance, monkeypatch)
-    page = _parse(client.get("/routes", base_url=CANONICAL).get_data(as_text=True))
+    page = _parse(client.get("/rumbos", base_url=CANONICAL).get_data(as_text=True))
     (block,) = page.json_ld
     graph = json.loads(block)["@graph"]
     crumbs = next(n for n in graph if n["@type"] == "BreadcrumbList")["itemListElement"]
-    assert [c["item"] for c in crumbs] == [CANONICAL + "/", CANONICAL + "/routes"]
+    assert [c["item"] for c in crumbs] == [CANONICAL + "/", CANONICAL + "/rumbos"]
     assert [c["position"] for c in crumbs] == [1, 2]
     webpage = next(n for n in graph if n["@type"] == "CollectionPage")
-    assert webpage["url"] == CANONICAL + "/routes"
+    assert webpage["url"] == CANONICAL + "/rumbos"
 
 
 def test_canonical_ignores_query_string(
     client: Any, app_instance: Any, monkeypatch: Any
 ) -> None:
     _publish_all_and_canonicalize(app_instance, monkeypatch)
-    page = _parse(client.get("/crew-program?sent=1", base_url=CANONICAL).get_data(as_text=True))
-    assert page.canonicals == [CANONICAL + "/crew-program"]
+    page = _parse(client.get("/tripulantes?sent=1", base_url=CANONICAL).get_data(as_text=True))
+    assert page.canonicals == [CANONICAL + "/tripulantes"]
 
 
 def test_not_found_page_declares_no_canonical(
@@ -166,3 +172,66 @@ def test_default_seo_copy_fits_search_results() -> None:
     for topic in TOGGLEABLE_TOPICS:
         key = f"seo.page.{topic.slug}.description"
         assert 110 <= len(defaults[key]) <= 155, (key, defaults[key])
+
+
+def test_pending_pages_are_kept_out_of_the_index(
+    client: Any, app_instance: Any, monkeypatch: Any
+) -> None:
+    _publish_all_and_canonicalize(app_instance, monkeypatch)
+    locs = _sitemap_locs(client)
+    pending = [t for t in TOGGLEABLE_TOPICS if t.pending]
+    assert pending
+    for topic in pending:
+        assert CANONICAL + topic.path not in locs
+        page = _parse(client.get(topic.path, base_url=CANONICAL).get_data(as_text=True))
+        assert page.meta["robots"] == ["noindex, follow"]
+
+
+def test_old_english_urls_redirect_permanently(client: Any) -> None:
+    legacy = [t for t in TOGGLEABLE_TOPICS if t.legacy_path]
+    assert len(legacy) == 6
+    for topic in legacy:
+        resp = client.get(topic.legacy_path + "?utm=ig")
+        assert resp.status_code == 301
+        assert resp.headers["Location"] == topic.path + "?utm=ig"
+
+
+def test_crew_form_posted_to_the_old_url_is_not_lost(client: Any, app_instance: Any) -> None:
+    """A page cached before the rename still posts its form to /crew-program."""
+    resp = client.post(
+        "/crew-program",
+        data={
+            "full_name": "Ada Lovelace",
+            "email": "ada@example.com",
+            "whatsapp": "+54 11 5555 5555",
+            "is_adult": "si",
+        },
+        follow_redirects=True,
+    )
+    assert resp.status_code == 200
+    with app_instance.app_context():
+        assert len(CrewApplicationRepository.get_all()) == 1
+
+
+def test_a_topic_without_a_row_uses_its_default(client: Any, app_instance: Any) -> None:
+    """A page added by a deploy is live without anyone opening the admin panel."""
+    with app_instance.app_context():
+        TopicVisibility.query.filter_by(slug="ballenera").delete()
+        db.session.commit()
+    assert client.get("/ballenera-rioplatense").status_code == 200
+
+
+def test_hero_preload_offers_the_same_files_as_the_picture(client: Any) -> None:
+    """Different candidates made phones download the hero twice."""
+    body = client.get("/").get_data(as_text=True)
+    preload = re.search(r'imagesrcset="([^"]+)"', body)
+    picture = re.search(r'<source type="image/webp"\s+srcset="([^"]+)"', body)
+    assert preload and picture
+    assert preload.group(1) == picture.group(1)
+
+
+def test_topic_header_photo_is_not_lazy(client: Any) -> None:
+    body = client.get("/tripulantes").get_data(as_text=True)
+    hero = body.split('class="topic-hero__media"', 1)[1].split("</picture>", 1)[0]
+    assert 'fetchpriority="high"' in hero
+    assert "lazy" not in hero

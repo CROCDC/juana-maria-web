@@ -24,7 +24,7 @@ def test_homepage_loads_with_hero_and_all_sections(
     try:
         page.goto(f"{live_server}/", wait_until="networkidle")
 
-        expect(page).to_have_title("Juana María — Ballenera de 1941 en el Río de la Plata")
+        expect(page).to_have_title("Juana María — Velero clásico de madera de 1941, San Isidro")
         expect(page.get_by_role("heading", level=1, name="Juana María")).to_be_visible()
         expect(page.get_by_text("1941 · Buenos Aires")).to_be_visible()
 
@@ -58,7 +58,7 @@ def test_desktop_nav_opens_published_topic_page(
 
         page.locator("#navLinks").get_by_role("link", name="Programa de tripulantes").click()
 
-        page.wait_for_url("**/crew-program")
+        page.wait_for_url("**/tripulantes")
         expect(
             page.get_by_role("heading", level=1, name="Programa de tripulantes")
         ).to_be_visible()
@@ -119,7 +119,7 @@ def test_crew_form_submission_shows_thank_you(
 ) -> None:
     page = desktop_context.new_page()
     try:
-        page.goto(f"{live_server}/crew-program", wait_until="networkidle")
+        page.goto(f"{live_server}/tripulantes", wait_until="networkidle")
 
         page.fill("#email", "grace@example.com")
         page.fill("#full_name", "Grace Hopper")
@@ -129,7 +129,7 @@ def test_crew_form_submission_shows_thank_you(
         page.fill("#message", "Quiero sumarme a la tripulación.")
         page.get_by_role("button", name="Enviar inscripción").click()
 
-        page.wait_for_url("**/crew-program?sent=1")
+        page.wait_for_url("**/tripulantes?sent=1")
         expect(page.get_by_text("Recibimos tu inscripción")).to_be_visible()
     finally:
         page.close()

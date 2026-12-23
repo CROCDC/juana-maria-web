@@ -50,6 +50,8 @@ class TopicVisibilityRepository:
             _seed_attempted = True
             TopicVisibilityRepository.ensure_seeded(DEFAULT_ENABLED)
             state = {row.slug: row.enabled for row in TopicVisibility.query.all()}
+        # A topic added by a deploy has no row until the owner next saves the panel.
+        state = {**DEFAULT_ENABLED, **state}
         _last_known = state
         return state
 

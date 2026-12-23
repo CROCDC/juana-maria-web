@@ -3,6 +3,8 @@
 {# Read by base.html: this page's <title>, description and share tags come from the
    `seo.page.<slug>.*` fields ("Buscadores y redes" in the admin). #}
 {% set seo_key = 'seo.page.' ~ topic.slug %}
+{% set noindex = topic.pending %}
+{% set share_asset = topic_share_asset(topic, t_plain('topic.' ~ topic.slug ~ '.image')) %}
 
 {% block structured_data %}
     {# Built as a dict and serialized with `tojson`, so every value is escaped as JSON.
@@ -54,7 +56,7 @@
 {% block content %}
 <section class="topic-hero">
   <div class="topic-hero__media" aria-hidden="true">
-    {{ editable_img('topic.' ~ topic.slug ~ '.image', '', '100vw', position=topic.image_position) }}
+    {{ editable_img('topic.' ~ topic.slug ~ '.image', '', '100vw', priority=true, position=topic.image_position) }}
   </div>
   <div class="topic-hero__scrim"></div>
   <div class="wrap topic-hero__inner reveal is-in">

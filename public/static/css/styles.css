@@ -2086,6 +2086,8 @@ section[id],
   .hub-grid[data-topics="5"] > .hub-card { grid-column: span 2; }
   .hub-grid[data-topics="5"] > .hub-card:nth-child(4) { grid-column: 2 / span 2; }
   .hub-grid[data-topics="5"] > .hub-card:nth-child(5) { grid-column: 4 / span 2; }
+
+  .hub-grid[data-topics="7"] > .hub-card:nth-child(7) { grid-column: 2; }
 }
 
 .hub-card { display: flex; margin: 0; }
@@ -2194,3 +2196,18 @@ section[id],
 #historia { padding-top: clamp(2.4rem, 5vw, 3.8rem); }
 
 #historia.surface-canvas::before { display: none; }
+
+/* --- Reference pages (topics/guide.html): a rich text with its own headings. --- */
+
+.guide h2 {
+  margin: 2em 0 0.5em;
+}
+
+.guide ul {
+  margin: 0.8em 0 0;
+  padding-left: 1.2em;
+}
+
+.guide li + li {
+  margin-top: 0.5em;
+}

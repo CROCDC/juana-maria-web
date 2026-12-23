@@ -58,6 +58,22 @@ def _make_topic_view(topic: Topic) -> Callable[[], str]:
     return view
 
 
+def _make_legacy_redirect(topic: Topic) -> Callable[[], WerkzeugResponse]:
+    """Send an old English URL to the page's current one, keeping the query string.
+
+    308 rather than 301 for a POST: the CDN can hold a page rendered before the rename,
+    whose crew form still posts to the old path, and a 301 would drop the submission.
+    """
+
+    def view() -> WerkzeugResponse:
+        target = topic.path
+        if request.query_string:
+            target += "?" + request.query_string.decode("latin-1")
+        return redirect(target, code=308 if request.method == "POST" else 301)
+
+    return view
+
+
 def register_routes(app: Flask) -> None:
     @app.route("/")
     def index() -> str:
@@ -68,7 +84,16 @@ def register_routes(app: Flask) -> None:
             continue
         app.add_url_rule(topic.path, endpoint=topic.endpoint, view_func=_make_topic_view(topic))
 
-    @app.route("/crew-program", methods=["GET", "POST"], endpoint="topic_crew_program")
+    for topic in TOGGLEABLE_TOPICS:
+        if topic.legacy_path:
+            app.add_url_rule(
+                topic.legacy_path,
+                endpoint=f"legacy_{topic.endpoint}",
+                view_func=_make_legacy_redirect(topic),
+                methods=["GET", "POST"] if topic.slug == CREW_SLUG else ["GET"],
+            )
+
+    @app.route("/tripulantes", methods=["GET", "POST"], endpoint="topic_crew_program")
     def crew_program() -> Any:
         topic = get_topic(CREW_SLUG)
         published = TopicVisibilityRepository.published_state()
@@ -202,7 +227,7 @@ def register_routes(app: Flask) -> None:
         locs += [
             f"{root.rstrip('/')}{t.path}"
             for t in TOGGLEABLE_TOPICS
-            if state.get(t.slug, False)
+            if state.get(t.slug, False) and not t.pending
         ]
         urls = "".join(
             f"  <url><loc>{loc}</loc><changefreq>monthly</changefreq>"
