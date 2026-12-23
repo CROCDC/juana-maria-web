@@ -6,5 +6,8 @@ brotli==1.2.0
 python-dotenv==1.0.1
 tzdata==2024.1
 flask-sqlalchemy==3.1.1
+# Pinned because it is what decides the driver: from 2.1 a plain `postgresql://` URL —
+# the shape Neon hands out — means psycopg 3, and this project ships psycopg2.
+sqlalchemy==2.0.59
 flask-migrate==4.0.7
 psycopg2-binary==2.9.9
